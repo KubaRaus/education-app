@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/lessonsFragment">
+
+    <fragment
+        android:id="@+id/lessonsFragment"
+        android:name="pl.wsei.pam.lab01.LessonsFragment"
+        android:label="Lekcje" />
+
+    <fragment
+        android:id="@+id/settingsFragment"
+        android:name="pl.wsei.pam.lab01.SettingsFragment"
+        android:label="Ustawienia" />
+
+    <fragment
+        android:id="@+id/authorsFragment"
+        android:name="pl.wsei.pam.lab01.AuthorsFragment"
+        android:label="O Autorach" />
+</navigation>
