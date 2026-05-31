@@ -1,58 +1,86 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="24dp">
+    android:fillViewport="true">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Ustawienia aplikacji"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="32dp"/>
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Poziom trudności zadań:"
-        android:textSize="18sp"
-        android:layout_marginBottom="12dp"/>
-
-    <RadioGroup
-        android:id="@+id/rg_difficulty"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="24dp">
+        android:orientation="vertical"
+        android:padding="24dp">
 
-        <RadioButton
-            android:id="@+id/rb_easy"
+        <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Łatwy (Dodawanie / Mnożenie)"
-            android:textSize="16sp"/>
+            android:text="Ustawienia aplikacji"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="32dp"/>
 
-        <RadioButton
-            android:id="@+id/rb_hard"
+        <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Trudny (Potęgowanie / Pierwiastki)"
-            android:textSize="16sp"/>
-    </RadioGroup>
+            android:text="Wybierz temat lekcji:"
+            android:textSize="18sp"
+            android:layout_marginBottom="12dp"/>
 
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@android:color/darker_gray"
-        android:layout_marginBottom="24dp"/>
+        <RadioGroup
+            android:id="@+id/rg_topic"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp">
 
-    <androidx.appcompat.widget.SwitchCompat
-        android:id="@+id/switch_notifications"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Przypomnienia o nauce"
-        android:textSize="18sp"
-        android:layout_marginBottom="16dp"/>
+            <RadioButton
+                android:id="@+id/rb_add"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="1. Dodawanie"
+                android:textSize="16sp"/>
 
-</LinearLayout>
+            <RadioButton
+                android:id="@+id/rb_sub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="2. Odejmowanie"
+                android:textSize="16sp"/>
+
+            <RadioButton
+                android:id="@+id/rb_mul"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="3. Mnożenie"
+                android:textSize="16sp"/>
+
+            <RadioButton
+                android:id="@+id/rb_div"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="4. Dzielenie"
+                android:textSize="16sp"/>
+        </RadioGroup>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@android:color/darker_gray"
+            android:layout_marginBottom="24dp"/>
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switch_notifications"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Przypomnienia o nauce"
+            android:textSize="18sp"
+            android:layout_marginBottom="16dp"/>
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switch_dark_mode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Tryb ciemny (Dark Mode)"
+            android:textSize="18sp"
+            android:layout_marginBottom="16dp"/>
+
+    </LinearLayout>
+</ScrollView>

@@ -8,31 +8,34 @@ import android.view.ViewGroup
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.widget.SwitchCompat
 import androidx.fragment.app.Fragment
 
 class SettingsFragment : Fragment() {
 
-    private lateinit var rgDifficulty: RadioGroup
-    private lateinit var rbEasy: RadioButton
-    private lateinit var rbHard: RadioButton
+    private lateinit var rgTopic: RadioGroup
+    private lateinit var rbAdd: RadioButton
+    private lateinit var rbSub: RadioButton
+    private lateinit var rbMul: RadioButton
+    private lateinit var rbDiv: RadioButton
     private lateinit var switchNotifications: SwitchCompat
+    private lateinit var switchDarkMode: SwitchCompat
 
     override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View? {
-
         val view = inflater.inflate(R.layout.fragment_settings, container, false)
 
-        rgDifficulty = view.findViewById(R.id.rg_difficulty)
-        rbEasy = view.findViewById(R.id.rb_easy)
-        rbHard = view.findViewById(R.id.rb_hard)
+        rgTopic = view.findViewById(R.id.rg_topic)
+        rbAdd = view.findViewById(R.id.rb_add)
+        rbSub = view.findViewById(R.id.rb_sub)
+        rbMul = view.findViewById(R.id.rb_mul)
+        rbDiv = view.findViewById(R.id.rb_div)
         switchNotifications = view.findViewById(R.id.switch_notifications)
+        switchDarkMode = view.findViewById(R.id.switch_dark_mode)
 
         loadSettings()
-
         setupListeners()
 
         return view
@@ -41,37 +44,46 @@ class SettingsFragment : Fragment() {
     private fun loadSettings() {
         val prefs = requireActivity().getSharedPreferences("MathAppPrefs", Context.MODE_PRIVATE)
 
-        // Pobieramy poziom trudności (domyślnie false -> Łatwy)
-        val isHard = prefs.getBoolean("KEY_DIFFICULTY_HARD", false)
-        if (isHard) {
-            rbHard.isChecked = true
-        } else {
-            rbEasy.isChecked = true
+        // Zamiast booleana, wczytujemy zapisaną nazwę tematu (domyślnie ADDITION)
+        val savedTopic = prefs.getString("KEY_LESSON_TOPIC", "ADDITION")
+        when (savedTopic) {
+            "ADDITION" -> rbAdd.isChecked = true
+            "SUBTRACTION" -> rbSub.isChecked = true
+            "MULTIPLICATION" -> rbMul.isChecked = true
+            "DIVISION" -> rbDiv.isChecked = true
         }
 
-        // Pobieramy stan powiadomień (domyślnie true -> Włączone)
-        val notificationsEnabled = prefs.getBoolean("KEY_NOTIFICATIONS", true)
-        switchNotifications.isChecked = notificationsEnabled
+        switchNotifications.isChecked = prefs.getBoolean("KEY_NOTIFICATIONS", true)
+        switchDarkMode.isChecked = prefs.getBoolean("KEY_DARK_MODE", false)
     }
 
     private fun setupListeners() {
         val prefs = requireActivity().getSharedPreferences("MathAppPrefs", Context.MODE_PRIVATE)
 
-        // Słuchacz zmian dla wyboru poziomu trudności
-        rgDifficulty.setOnCheckedChangeListener { _, checkedId ->
-            val isHard = checkedId == R.id.rb_hard
-            prefs.edit().putBoolean("KEY_DIFFICULTY_HARD", isHard).apply()
+        rgTopic.setOnCheckedChangeListener { _, checkedId ->
+            val newTopic = when (checkedId) {
+                R.id.rb_add -> "ADDITION"
+                R.id.rb_sub -> "SUBTRACTION"
+                R.id.rb_mul -> "MULTIPLICATION"
+                R.id.rb_div -> "DIVISION"
+                else -> "ADDITION"
+            }
 
-            val levelText = if (isHard) "Trudny" else "Łatwy"
-            Toast.makeText(requireContext(), "Poziom trudności: $levelText", Toast.LENGTH_SHORT).show()
+            // Zapisujemy nowy temat i resetujemy postęp
+            prefs.edit().putString("KEY_LESSON_TOPIC", newTopic).apply()
+            prefs.edit().putInt("SAVED_LESSON_STEP", 0).apply()
+
+            Toast.makeText(requireContext(), "Zmieniono temat! Lekcja zresetowana.", Toast.LENGTH_SHORT).show()
         }
 
-        // Słuchacz zmian dla przełącznika powiadomień
         switchNotifications.setOnCheckedChangeListener { _, isChecked ->
             prefs.edit().putBoolean("KEY_NOTIFICATIONS", isChecked).apply()
+        }
 
-            val statusText = if (isChecked) "włączone" else "wyłączone"
-            Toast.makeText(requireContext(), "Przypomnienia zostały $statusText", Toast.LENGTH_SHORT).show()
+        switchDarkMode.setOnCheckedChangeListener { _, isChecked ->
+            prefs.edit().putBoolean("KEY_DARK_MODE", isChecked).apply()
+            if (isChecked) AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
+            else AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
         }
     }
 }

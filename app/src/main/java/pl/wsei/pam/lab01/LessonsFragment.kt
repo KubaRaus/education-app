@@ -1,123 +1,181 @@
 package pl.wsei.pam.lab01
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.Context
-import android.os.Build
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AnimationUtils
 import android.widget.Button
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
-import androidx.core.app.NotificationCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
+import kotlin.math.sqrt
 
-class LessonsFragment : Fragment() {
+class LessonsFragment : Fragment(), SensorEventListener {
 
     private lateinit var viewModel: QuizViewModel
 
-    private lateinit var tvScore: TextView
-    private lateinit var tvQuestion: TextView
+    private lateinit var tvStepTitle: TextView
+    private lateinit var tvContent: TextView
     private lateinit var btnAnswer1: Button
     private lateinit var btnAnswer2: Button
+    private lateinit var btnNext: Button
+    private lateinit var btnReset: Button
+    private lateinit var progressBar: ProgressBar
+
+    // Czujniki
+    private lateinit var sensorManager: SensorManager
+    private var accelerometer: Sensor? = null
+    private var acceleration = 0f
+    private var currentAcceleration = SensorManager.GRAVITY_EARTH
+    private var lastAcceleration = SensorManager.GRAVITY_EARTH
+    private var lastShakeTime: Long = 0
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         val view = inflater.inflate(R.layout.fragment_lessons, container, false)
 
         viewModel = ViewModelProvider(this)[QuizViewModel::class.java]
 
-        val prefs = requireActivity().getSharedPreferences("MathAppPrefs", Context.MODE_PRIVATE)
-        val isHard = prefs.getBoolean("KEY_DIFFICULTY_HARD", false)
-        viewModel.setDifficulty(isHard)
-
-        tvScore = view.findViewById(R.id.tv_score)
-        tvQuestion = view.findViewById(R.id.tv_question)
+        tvStepTitle = view.findViewById(R.id.tv_step_title)
+        tvContent = view.findViewById(R.id.tv_content)
         btnAnswer1 = view.findViewById(R.id.btn_answer_1)
         btnAnswer2 = view.findViewById(R.id.btn_answer_2)
+        btnNext = view.findViewById(R.id.btn_next)
+        btnReset = view.findViewById(R.id.btn_reset)
+        progressBar = view.findViewById(R.id.progress_bar)
+
+        sensorManager = requireActivity().getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
 
         setupListeners()
-        updateUI()
 
         return view
     }
 
+    override fun onResume() {
+        super.onResume()
+
+        accelerometer?.let {
+            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
+        }
+
+        val prefs = requireActivity().getSharedPreferences("MathAppPrefs", Context.MODE_PRIVATE)
+
+        // Wczytanie wybranego tematu i przekazanie do ViewModelu
+        val topic = prefs.getString("KEY_LESSON_TOPIC", "ADDITION") ?: "ADDITION"
+        viewModel.setTopic(topic)
+
+        // Bezpieczne wczytanie etapu
+        val savedStep = prefs.getInt("SAVED_LESSON_STEP", 0)
+        viewModel.loadSavedStep(savedStep)
+
+        updateUI()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        sensorManager.unregisterListener(this)
+    }
+
+    override fun onSensorChanged(event: SensorEvent) {
+        val x = event.values[0]
+        val y = event.values[1]
+        val z = event.values[2]
+
+        lastAcceleration = currentAcceleration
+        currentAcceleration = sqrt((x * x + y * y + z * z).toDouble()).toFloat()
+        acceleration = acceleration * 0.9f + (currentAcceleration - lastAcceleration)
+
+        if (acceleration > 12) {
+            val currentTime = System.currentTimeMillis()
+            if (currentTime - lastShakeTime > 1500) {
+                lastShakeTime = currentTime
+
+                val step = viewModel.getCurrentStep()
+                if (step.type == StepType.QUIZ) {
+                    Toast.makeText(requireContext(), "Trudne? Pytanie pominięte!", Toast.LENGTH_SHORT).show()
+                    moveToNextAndSave()
+                }
+            }
+        }
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+
     private fun setupListeners() {
+        btnNext.setOnClickListener {
+            moveToNextAndSave()
+        }
+
         btnAnswer1.setOnClickListener { handleAnswer(btnAnswer1.text.toString(), btnAnswer1) }
         btnAnswer2.setOnClickListener { handleAnswer(btnAnswer2.text.toString(), btnAnswer2) }
+
+        btnReset.setOnClickListener {
+            viewModel.resetLesson()
+            saveProgress(0)
+            updateUI()
+        }
     }
 
     private fun handleAnswer(selectedAnswer: String, clickedButton: Button) {
-        val isCorrect = viewModel.checkAnswer(selectedAnswer)
-
-        if (isCorrect) {
-            Toast.makeText(requireContext(), "Dobrze! +10 pkt", Toast.LENGTH_SHORT).show()
+        if (viewModel.checkAnswer(selectedAnswer)) {
+            Toast.makeText(requireContext(), "Świetnie!", Toast.LENGTH_SHORT).show()
+            saveProgress(viewModel.currentStepIndex)
             updateUI()
         } else {
-            Toast.makeText(requireContext(), "Błąd, spróbuj ponownie", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), "Pomyśl jeszcze raz...", Toast.LENGTH_SHORT).show()
             val shakeAnimation = AnimationUtils.loadAnimation(requireContext(), R.anim.shake)
             clickedButton.startAnimation(shakeAnimation)
         }
     }
 
-    private fun updateUI() {
-        val question = viewModel.getCurrentQuestion()
-        tvScore.text = "Punkty: ${viewModel.score}"
-
-        if (question != null) {
-            tvQuestion.text = question.text
-            btnAnswer1.text = question.answer1
-            btnAnswer2.text = question.answer2
-
-            btnAnswer1.visibility = View.VISIBLE
-            btnAnswer2.visibility = View.VISIBLE
-        } else {
-            val prefs = requireActivity().getSharedPreferences("MathAppPrefs", Context.MODE_PRIVATE)
-            val highScore = prefs.getInt("HIGH_SCORE", 0)
-
-            if (viewModel.score > highScore) {
-                prefs.edit().putInt("HIGH_SCORE", viewModel.score).apply()
-                tvQuestion.text = "Koniec lekcji!\nNowy rekord: ${viewModel.score} pkt!"
-
-                // --- WYSYŁANIE POWIADOMIENIA (Jeśli włączone w ustawieniach) ---
-                if (prefs.getBoolean("KEY_NOTIFICATIONS", true)) {
-                    sendHighScoreNotification(viewModel.score)
-                }
-            } else {
-                tvQuestion.text = "Koniec lekcji!\nTwój wynik: ${viewModel.score}\nNajlepszy wynik: $highScore"
-            }
-
-            btnAnswer1.visibility = View.GONE
-            btnAnswer2.visibility = View.GONE
-        }
+    private fun moveToNextAndSave() {
+        viewModel.nextStep()
+        saveProgress(viewModel.currentStepIndex)
+        updateUI()
     }
 
-    // Funkcja generująca powiadomienie systemowe (Wymóg 10% z projektu)
-    private fun sendHighScoreNotification(newScore: Int) {
-        val notificationManager = requireContext().getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "math_app_channel"
+    private fun saveProgress(stepIndex: Int) {
+        val prefs = requireActivity().getSharedPreferences("MathAppPrefs", Context.MODE_PRIVATE)
+        prefs.edit().putInt("SAVED_LESSON_STEP", stepIndex).apply()
+    }
 
-        // Od Androida 8.0 (Oreo) powiadomienia wymagają utworzenia "Kanału"
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(channelId, "Osiągnięcia", NotificationManager.IMPORTANCE_DEFAULT)
-            notificationManager.createNotificationChannel(channel)
-        }
+    private fun updateUI() {
+        val step = viewModel.getCurrentStep()
 
-        val notification = NotificationCompat.Builder(requireContext(), channelId)
-            .setSmallIcon(android.R.drawable.ic_dialog_info) // Domyślna ikona Androida
-            .setContentTitle("Nowy Rekord w MathMaster!")
-            .setContentText("Gratulacje! Twój nowy rekord to $newScore punktów.")
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
-            .build()
+        progressBar.progress = viewModel.getProgressPercent()
+        tvStepTitle.text = step.title
+        tvContent.text = step.content
 
-        try {
-            notificationManager.notify(1, notification)
-        } catch (e: SecurityException) {
-            // Bezpiecznik na wypadek braku uprawnień w najnowszych Androidach
+        when (step.type) {
+            StepType.THEORY, StepType.EXAMPLE -> {
+                btnNext.visibility = View.VISIBLE
+                btnNext.text = "Zrozumiałem, idziemy dalej"
+                btnAnswer1.visibility = View.GONE
+                btnAnswer2.visibility = View.GONE
+                btnReset.visibility = View.GONE
+            }
+            StepType.QUIZ -> {
+                btnNext.visibility = View.GONE
+                btnAnswer1.visibility = View.VISIBLE
+                btnAnswer2.visibility = View.VISIBLE
+                btnAnswer1.text = step.answer1
+                btnAnswer2.text = step.answer2
+                btnReset.visibility = View.GONE
+            }
+            StepType.SUMMARY -> {
+                btnNext.visibility = View.GONE
+                btnAnswer1.visibility = View.GONE
+                btnAnswer2.visibility = View.GONE
+                btnReset.visibility = View.VISIBLE
+            }
         }
     }
 }

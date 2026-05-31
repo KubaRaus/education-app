@@ -2,58 +2,95 @@ package pl.wsei.pam.lab01
 
 import androidx.lifecycle.ViewModel
 
+enum class StepType { THEORY, EXAMPLE, QUIZ, SUMMARY }
+
+data class LessonStep(
+    val type: StepType,
+    val title: String,
+    val content: String,
+    val answer1: String? = null,
+    val answer2: String? = null,
+    val correctAnswer: String? = null
+)
+
 class QuizViewModel : ViewModel() {
-    var score = 0
-    var currentQuestionIndex = 0
 
-    private var isHardMode = false
+    var currentStepIndex = 0
 
-    // Zestaw 1: 5 Łatwych pytań
-    private val easyQuestions = listOf(
-        Question("Ile to jest 2 + 2 * 2?", "6", "8", "6"),
-        Question("Pierwiastek kwadratowy z 144?", "12", "14", "12"),
-        Question("2 do potęgi 3 to:", "6", "8", "8"),
-        Question("50% z liczby 80 to:", "40", "60", "40"),
-        Question("Ile to jest 15 - 7 + 2?", "10", "6", "10")
+    // --- LEKCJA 1: DODAWANIE ---
+    private val additionSteps = listOf(
+        LessonStep(StepType.THEORY, "Dodawanie", "Dodawanie to łączenie dwóch lub więcej liczb w jedną sumę. Znak dodawania to '+'."),
+        LessonStep(StepType.QUIZ, "Sprawdź się", "Ile to jest 15 + 7?", "22", "21", "22"),
+        LessonStep(StepType.QUIZ, "Trudniejsze", "Ile to jest 120 + 45?", "155", "165", "165"),
+        LessonStep(StepType.SUMMARY, "Koniec!", "Świetnie! Znasz już podstawy dodawania.")
     )
 
-    // Zestaw 2: 5 Trudniejszych pytań
-    private val hardQuestions = listOf(
-        Question("Rozwiąż równanie: 2x - 4 = 10", "x = 7", "x = 6", "x = 7"),
-        Question("Logarytm przy podstawie 2 z 8 wynosi:", "3", "4", "3"),
-        Question("Pochodna funkcji f(x) = x^2 to:", "2x", "x", "2x"),
-        Question("Sinus kąta 30 stopni wynosi:", "1/2", "1", "1/2"),
-        Question("Pole trójkąta o podstawie 4 i wysokości 5 to:", "10", "20", "10")
+    // --- LEKCJA 2: ODEJMOWANIE ---
+    private val subtractionSteps = listOf(
+        LessonStep(StepType.THEORY, "Odejmowanie", "Odejmowanie to działanie odwrotne do dodawania. Pozwala obliczyć różnicę między liczbami."),
+        LessonStep(StepType.QUIZ, "Sprawdź się", "Ile to jest 20 - 8?", "12", "14", "12"),
+        LessonStep(StepType.QUIZ, "Trudniejsze", "Ile to jest 100 - 37?", "63", "73", "63"),
+        LessonStep(StepType.SUMMARY, "Koniec!", "Super! Odejmowanie nie ma przed Tobą tajemnic.")
     )
 
-    private var activeQuestions = easyQuestions
+    // --- LEKCJA 3: MNOŻENIE ---
+    private val multiplicationSteps = listOf(
+        LessonStep(StepType.THEORY, "Mnożenie", "Mnożenie to wielokrotne dodawanie tej samej liczby. Na przykład 3 * 4 to to samo co 4 + 4 + 4."),
+        LessonStep(StepType.EXAMPLE, "Zasada", "Kolejność w mnożeniu nie ma znaczenia! 2 * 5 to dokładnie to samo co 5 * 2 (wynik to 10)."),
+        LessonStep(StepType.QUIZ, "Sprawdź się", "Ile to jest 6 * 7?", "42", "48", "42"),
+        LessonStep(StepType.SUMMARY, "Koniec!", "Brawo! Mnożenie opanowane.")
+    )
 
-    fun setDifficulty(isHard: Boolean) {
-        if (currentQuestionIndex == 0 && score == 0) {
-            isHardMode = isHard
-            activeQuestions = if (isHardMode) hardQuestions else easyQuestions
+    // --- LEKCJA 4: DZIELENIE ---
+    private val divisionSteps = listOf(
+        LessonStep(StepType.THEORY, "Dzielenie", "Dzielenie pozwala sprawdzić, ile razy jedna liczba mieści się w drugiej. Pamiętaj: NIE WOLNO DZIELIĆ PRZEZ ZERO!"),
+        LessonStep(StepType.QUIZ, "Sprawdź się", "Ile to jest 24 / 4?", "6", "8", "6"),
+        LessonStep(StepType.QUIZ, "Trudniejsze", "Ile to jest 81 / 9?", "9", "7", "9"),
+        LessonStep(StepType.SUMMARY, "Koniec!", "Doskonale! Rozumiesz już dzielenie.")
+    )
+
+    private var activeLessonSteps = additionSteps
+
+    // Ustawienie odpowiedniej listy na podstawie wybranego tematu z ustawień
+    fun setTopic(topic: String) {
+        activeLessonSteps = when (topic) {
+            "ADDITION" -> additionSteps
+            "SUBTRACTION" -> subtractionSteps
+            "MULTIPLICATION" -> multiplicationSteps
+            "DIVISION" -> divisionSteps
+            else -> additionSteps
         }
     }
 
-    fun getCurrentQuestion(): Question? {
-        return if (currentQuestionIndex < activeQuestions.size) activeQuestions[currentQuestionIndex] else null
+    fun loadSavedStep(savedStep: Int) {
+        currentStepIndex = if (savedStep < activeLessonSteps.size) savedStep else activeLessonSteps.size - 1
+        if (currentStepIndex < 0) currentStepIndex = 0
+    }
+
+    fun getCurrentStep(): LessonStep {
+        return activeLessonSteps[currentStepIndex]
+    }
+
+    fun getProgressPercent(): Int {
+        return ((currentStepIndex + 1).toFloat() / activeLessonSteps.size * 100).toInt()
+    }
+
+    fun nextStep() {
+        if (currentStepIndex < activeLessonSteps.size - 1) {
+            currentStepIndex++
+        }
     }
 
     fun checkAnswer(selectedAnswer: String): Boolean {
-        val question = getCurrentQuestion() ?: return false
-
-        if (selectedAnswer == question.correctAnswer) {
-            score += 10
-            currentQuestionIndex++
+        val step = getCurrentStep()
+        if (step.type == StepType.QUIZ && selectedAnswer == step.correctAnswer) {
+            nextStep()
             return true
         }
         return false
     }
 
-    data class Question(
-        val text: String,
-        val answer1: String,
-        val answer2: String,
-        val correctAnswer: String
-    )
+    fun resetLesson() {
+        currentStepIndex = 0
+    }
 }
