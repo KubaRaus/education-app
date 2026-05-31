@@ -6,29 +6,29 @@ class QuizViewModel : ViewModel() {
     var score = 0
     var currentQuestionIndex = 0
 
-    // Zmienna trzymająca informację o tym, czy wybraliśmy trudny tryb
     private var isHardMode = false
 
-    // Zestaw 1: Łatwe pytania
+    // Zestaw 1: 5 Łatwych pytań
     private val easyQuestions = listOf(
         Question("Ile to jest 2 + 2 * 2?", "6", "8", "6"),
         Question("Pierwiastek kwadratowy z 144?", "12", "14", "12"),
-        Question("2 do potęgi 3 to:", "6", "8", "8")
+        Question("2 do potęgi 3 to:", "6", "8", "8"),
+        Question("50% z liczby 80 to:", "40", "60", "40"),
+        Question("Ile to jest 15 - 7 + 2?", "10", "6", "10")
     )
 
-    // Zestaw 2: Trudniejsze pytania
+    // Zestaw 2: 5 Trudniejszych pytań
     private val hardQuestions = listOf(
         Question("Rozwiąż równanie: 2x - 4 = 10", "x = 7", "x = 6", "x = 7"),
         Question("Logarytm przy podstawie 2 z 8 wynosi:", "3", "4", "3"),
-        Question("Pochodna funkcji f(x) = x^2 to:", "2x", "x", "2x")
+        Question("Pochodna funkcji f(x) = x^2 to:", "2x", "x", "2x"),
+        Question("Sinus kąta 30 stopni wynosi:", "1/2", "1", "1/2"),
+        Question("Pole trójkąta o podstawie 4 i wysokości 5 to:", "10", "20", "10")
     )
 
-    // Zmienna przechowująca aktualnie wybraną listę (domyślnie łatwe)
     private var activeQuestions = easyQuestions
 
-    // Funkcja do ustawiania poziomu trudności z fragmentu
     fun setDifficulty(isHard: Boolean) {
-        // Ustawiamy poziom tylko na początku quizu, żeby rotacja ekranu go nie zresetowała
         if (currentQuestionIndex == 0 && score == 0) {
             isHardMode = isHard
             activeQuestions = if (isHardMode) hardQuestions else easyQuestions

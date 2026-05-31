@@ -23,19 +23,16 @@ class SettingsFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        // Ładujemy przygotowany układ XML
+
         val view = inflater.inflate(R.layout.fragment_settings, container, false)
 
-        // Wiążemy elementy interfejsu
         rgDifficulty = view.findViewById(R.id.rg_difficulty)
         rbEasy = view.findViewById(R.id.rb_easy)
         rbHard = view.findViewById(R.id.rb_hard)
         switchNotifications = view.findViewById(R.id.switch_notifications)
 
-        // Wczytujemy zapisany wcześniej stan z pamięci urządzenia
         loadSettings()
 
-        // Definiujemy akcje na zmianę opcji przez użytkownika
         setupListeners()
 
         return view
